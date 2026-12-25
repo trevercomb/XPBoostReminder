@@ -3,7 +3,7 @@ local ADDON = ...
 local ITEM_NAME = "Cozy Sleeping Bag"
 local REMIND_EVERY = 300   -- seconds between repeat reminders while it's ready
 local CHECK_EVERY = 5      -- seconds between cooldown checks
-local LOGIN_DELAY = 8      -- let bags and cooldowns load before the first check
+local LOGIN_DELAY = 8      -- let bags, buffs and cooldowns load after login or a loading screen
 local HEADER = "|cff66ccffXP Boost Reminder|r"
 
 local itemID          -- learned from the bags at runtime
@@ -597,8 +597,14 @@ end)
 local readySince -- first time this ready stretch was seen
 local wasDue     -- bag reminder already shown for this stretch (nil before the first check)
 
+-- Around a loading screen the game can report no buffs for a moment, which would
+-- look like they all wore off. No checks from leaving until LOGIN_DELAY after arriving.
+local zoning = false
+local settledAt = 0
+
 local function Check()
     if not XPBoostReminderDB.enabled then return end
+    if zoning or GetTime() < settledAt then return end
     -- Never interrupt a fight or a corpse run: everything due waits, and the
     -- check after combat ends or you're alive again picks it up.
     local blocked = InCombat() or UnitIsDeadOrGhost("player")
@@ -647,6 +653,7 @@ end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+frame:RegisterEvent("PLAYER_LEAVING_WORLD")
 frame:RegisterEvent("PLAYER_REGEN_ENABLED")
 frame:RegisterEvent("PLAYER_UNGHOST")
 frame:RegisterEvent("PLAYER_ALIVE")
@@ -678,8 +685,13 @@ frame:SetScript("OnEvent", function(_, event, arg1)
             bagButton:Hide()
             foodButton:Hide()
         end
+    elseif event == "PLAYER_LEAVING_WORLD" then
+        zoning = true
     elseif event == "PLAYER_ENTERING_WORLD" then
-        if not started then
+        zoning = false
+        if started then
+            settledAt = GetTime() + LOGIN_DELAY
+        else
             started = true
             C_Timer.After(LOGIN_DELAY, function()
                 Check()

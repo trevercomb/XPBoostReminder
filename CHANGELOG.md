@@ -1,5 +1,9 @@
 # XP Boost Reminder changelog
 
+## 1.0.5
+
+- Fixed: taking a boat or going through another loading screen could set off the bag and food reminders while both buffs still had time left. The addon now waits a few seconds after a loading screen for your buffs to load before checking them.
+
 ## 1.0.4
 
 - Fixed: dismissing a reminder (right-click) left its warning text fading on screen for a few seconds. The text now clears at once.
